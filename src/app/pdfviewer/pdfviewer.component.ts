@@ -4,12 +4,13 @@ import * as UIExtension from '@foxitsoftware/foxit-pdf-sdk-for-web-library';
 
 
 @Component({
-  selector: 'app-foxitpdfviewer',
-  template: `
+    selector: 'app-foxitpdfviewer',
+    template: `
     <button (click)="enableEraser()">Eraser</button>
 `,
-  styleUrls: ['./pdfviewer.component.css'],
-  encapsulation: ViewEncapsulation.None
+    styleUrls: ['./pdfviewer.component.css'],
+    encapsulation: ViewEncapsulation.None,
+    standalone: false
 })
 export class PDFViewerComponent implements OnInit {
 
