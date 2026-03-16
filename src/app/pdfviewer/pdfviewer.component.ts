@@ -20,7 +20,7 @@ export class PDFViewerComponent implements OnInit {
   ) { }
 
   async enableEraser() {
-
+    (await this.pdfui.getPDFViewer()).setEraserSize(20);
     (await this.pdfui.getPDFViewer()).getStateHandlerManager().switchTo(UIExtension.PDFViewCtrl.constants.STATE_HANDLER_NAMES.STATE_HANDLER_ERASER, {})
   }
 
