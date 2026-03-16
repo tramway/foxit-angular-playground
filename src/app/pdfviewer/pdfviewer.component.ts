@@ -1,10 +1,13 @@
 import { Component, OnInit, ViewEncapsulation, ElementRef } from '@angular/core';
-import license from './license-key.js';
+import license from '../license-key.js';
 import * as UIExtension from '@foxitsoftware/foxit-pdf-sdk-for-web-library';
+
 
 @Component({
   selector: 'app-foxitpdfviewer',
-  template: '',
+  template: `
+    <button (click)="enableEraser()">Eraser</button>
+`,
   styleUrls: ['./pdfviewer.component.css'],
   encapsulation: ViewEncapsulation.None
 })
@@ -15,7 +18,48 @@ export class PDFViewerComponent implements OnInit {
     private element: ElementRef
   ) { }
 
+  async enableEraser() {
+
+    (await this.pdfui.getPDFViewer()).getStateHandlerManager().switchTo(UIExtension.PDFViewCtrl.constants.STATE_HANDLER_NAMES.STATE_HANDLER_ERASER, {})
+  }
+
   ngOnInit() {
+    const CustomAppearance = UIExtension.appearances.Appearance.extend({
+      getLayoutTemplate: () => {
+        // return content.createEmbeddedView();
+        const test = this.element.nativeElement.querySelector('#layout-template');
+        console.log(test);
+        return `
+
+        <webpdf>
+            <div name="toolbar" style="display: flex; flex-direction: row; padding: 6px;">
+                <open-localfile-button></open-localfile-button>
+                <download-file-button></download-file-button>
+            </div>
+            <div class="fv__ui-body">
+                <viewer @touch-to-scroll></viewer>
+            </div>
+        </webpdf>
+`
+      },
+      getDefaultFragments: function () {
+        return [{
+          target: 'toolbar',
+          action: 'append',
+          template: `<test-web-component></test-web-component>`
+        },
+        ];
+      },
+      beforeMounted: function (root) {
+        this.toolbarComponent = root.getComponentByName('toolbar')
+      },
+      disableAll: function () {
+        this.toolbarComponent.disable();
+      },
+      enableAll: function () {
+        this.toolbarComponent.enable();
+      }
+    });
       this.pdfui = new UIExtension.PDFUI({
         viewerOptions: {
           libPath: '/foxit-lib',
@@ -24,7 +68,7 @@ export class PDFViewerComponent implements OnInit {
             fontPath: location.origin + '/assets/external/brotli/'
           },
         },
-        appearance: UIExtension.appearances.adaptive,
+        appearance: CustomAppearance,
         renderTo: this.element.nativeElement,
         addons: UIExtension.PDFViewCtrl.DeviceInfo.isMobile ?
           '/foxit-lib/uix-addons/allInOne.mobile.js' :
