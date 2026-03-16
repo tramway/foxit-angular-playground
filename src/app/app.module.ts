@@ -1,5 +1,5 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule } from '@angular/core';
+import { NgModule, provideZonelessChangeDetection } from '@angular/core';
 
 import { AppComponent } from './app.component';
 import { PDFViewerComponent } from './pdfviewer/pdfviewer.component';
@@ -11,7 +11,7 @@ import { PDFViewerComponent } from './pdfviewer/pdfviewer.component';
   imports: [
     BrowserModule
   ],
-  providers: [],
+  providers: [provideZonelessChangeDetection()],
   bootstrap: [AppComponent]
 })
 export class AppModule { }
