@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewEncapsulation, ElementRef } from '@angular/core';
 import license from '../license-key.js';
 import * as UIExtension from '@foxitsoftware/foxit-pdf-sdk-for-web-library';
+import { fromEvent, switchMap, map, firstValueFrom, from, catchError, of, tap } from 'rxjs';
 
 
 @Component({
@@ -75,6 +76,30 @@ export class PDFViewerComponent implements OnInit {
           '/foxit-lib/uix-addons/allInOne.mobile.js' :
           '/foxit-lib/uix-addons/allInOne.js'
       });
+
+
+    fromEvent<PointerEvent>(this.element.nativeElement, 'click')
+      .pipe(
+        tap(async (event: PointerEvent) => {
+
+          const viewer = (await this.pdfui.getPDFViewer());
+          const pdfCoordsOfClick = await viewer.convertClientCoordToPDFCoord({ x: event.clientX, y: event.clientY });
+          const page = (await viewer.getCurrentPDFDoc()?.getPageByIndex(0))!;
+          console.log(await page.getAnnots());
+          console.log(
+            await page.getAnnotIdAtDevicePoint(
+              page.reverseDevicePoint([event.clientX, event.clientY]) as any,
+              30,
+              page.getDeviceMatrix(),
+            ),
+          );
+          console.log(
+            'found annotation',
+            await page.getAnnotObjectNumAtDevicePoint([event.clientX, event.clientY ], 30, page.getDeviceMatrix()),
+          );
+            }),
+          )
+      .subscribe();
   }
 
 }
