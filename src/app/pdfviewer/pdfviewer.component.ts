@@ -8,6 +8,10 @@ import { fromEvent, switchMap, map, firstValueFrom, from, catchError, of, tap } 
     selector: 'app-foxitpdfviewer',
     template: `
     <button (click)="enableEraser()">Eraser</button>
+    <div style="display: flex">
+      <div style="width: 300px; height: 100%">Panel</div>
+    <div id="container" style="height: 100vh; width: 500px; overflow: scroll"></div>
+    </div>
 `,
     styleUrls: ['./pdfviewer.component.css'],
     encapsulation: ViewEncapsulation.None,
@@ -71,35 +75,51 @@ export class PDFViewerComponent implements OnInit {
           },
         },
         appearance: CustomAppearance,
-        renderTo: this.element.nativeElement,
+        renderTo: '#container',
         addons: UIExtension.PDFViewCtrl.DeviceInfo.isMobile ?
           '/foxit-lib/uix-addons/allInOne.mobile.js' :
           '/foxit-lib/uix-addons/allInOne.js'
       });
 
 
-    fromEvent<PointerEvent>(this.element.nativeElement, 'click')
-      .pipe(
-        tap(async (event: PointerEvent) => {
+    fromEvent<PointerEvent>(this.element.nativeElement, 'click')
+              .pipe(
+                  switchMap((event: PointerEvent) =>
+                    from(
+                        this.pdfui.getPDFViewer().then(viewer => {
+                          const doc = viewer.getCurrentPDFDoc();
+                          if (!doc) return;
 
-          const viewer = (await this.pdfui.getPDFViewer());
-          const pdfCoordsOfClick = await viewer.convertClientCoordToPDFCoord({ x: event.clientX, y: event.clientY });
-          const page = (await viewer.getCurrentPDFDoc()?.getPageByIndex(0))!;
-          console.log(await page.getAnnots());
-          console.log(
-            await page.getAnnotIdAtDevicePoint(
-              page.reverseDevicePoint([event.clientX, event.clientY]) as any,
-              30,
-              page.getDeviceMatrix(),
-            ),
-          );
-          console.log(
-            'found annotation',
-            await page.getAnnotObjectNumAtDevicePoint([event.clientX, event.clientY ], 30, page.getDeviceMatrix()),
-          );
-            }),
-          )
-      .subscribe();
+                          return viewer.convertClientCoordToPDFCoord({
+                              clientX: event.clientX,
+                              clientY: event.clientY,
+                          }).then(pdfCoords => {
+//                               console.log('pdfCoords:', pdfCoords);
+                              if (!pdfCoords) return;
+
+                              return doc.getPageByIndex(pdfCoords.index).then(page => {
+                                if (!page) return;
+
+                                const scale = pdfCoords.scale; // scale comes from convertClientCoordToPDFCoord result
+                                const matrix = page.getDeviceMatrix();
+                                matrix.scale(scale, scale);
+
+                                const matrixArray = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f];
+
+                                return page.getAnnotObjectNumAtDevicePoint(
+                                    [event.clientX, event.clientY],
+                                    30,
+                                    matrixArray,
+                                ).then(annotObjNum => {
+                                    console.log('found annotation', annotObjNum);
+                                });
+                              });
+                          });
+                        })
+                    )
+                  )
+              )
+              .subscribe();
   }
 
 }
